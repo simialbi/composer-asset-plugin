@@ -6,6 +6,7 @@
 
 namespace Fxp\Composer\AssetPlugin\Repository;
 
+use Composer\Pcre\Preg;
 use Composer\Semver\VersionParser;
 
 class NpmRepository extends AbstractAssetRepository
@@ -34,6 +35,21 @@ class NpmRepository extends AbstractAssetRepository
     /**
      * {@inheritDoc}
      */
+    public function getPackageCleanName(string $packageName): string
+    {
+        // Convert asset package name with vendor to path npm-asset/@vendor/package
+        $cleanName = parent::getPackageCleanName($packageName);
+
+        if (Preg::match('#^[a-z0-9\.]+--[a-z0-9\.]+$#', $cleanName)) {
+            $cleanName = Preg::replace('#^([a-z0-9\.]+)--([a-z0-9\.]+)$#', '@$1/$2', $cleanName);
+        }
+
+        return $cleanName;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
     protected function convertResultItem(array $item): array
     {
         return [
@@ -56,6 +72,8 @@ class NpmRepository extends AbstractAssetRepository
             } catch (\UnexpectedValueException) {
                 continue;
             }
+            // Convert vendor packages back to npm-asset/vendor--package
+            $item['name'] = Preg::replace('#^@([a-z0-9]+)/([a-z0-9]+)$#', '$1--$2', $item['name']);
             $results[] = [
                 'name' => 'npm-asset/' . $item['name'],
                 'type' => 'npm-asset-library',

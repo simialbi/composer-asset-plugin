@@ -201,7 +201,8 @@ abstract class AbstractAssetRepository implements ConfigurableRepositoryInterfac
     #[ArrayShape([
         'namesFound' => 'array',
         'packages' => 'array'
-    ])] public function loadPackages(array $packageNameMap, array $acceptableStabilities, array $stabilityFlags, array $alreadyLoaded = []): array
+    ])]
+    public function loadPackages(array $packageNameMap, array $acceptableStabilities, array $stabilityFlags, array $alreadyLoaded = []): array
     {
         $namesFound = [];
         $packages = [];
@@ -212,21 +213,21 @@ abstract class AbstractAssetRepository implements ConfigurableRepositoryInterfac
             unset($data);
             try {
                 if (!isset($this->packageMap[$name])) {
-                    $cleanName = str_replace( $this->getRepoType() . '-asset/', '', $name);
+                    $cleanName = $this->getPackageCleanName($name);
                     $url = str_replace('%package%', $cleanName, $this->getLazyLoadUrl());
 
-                    if ($cachedData = $this->cache->read($this->getRepoType(). '-' . $cleanName . '.json')) {
+                    if ($cachedData = $this->cache->read($this->getRepoType() . '-' . $cleanName . '.json')) {
                         $cachedData = json_decode($cachedData, true);
-                        if (($age = $this->cache->getAge($this->getRepoType(). '-' . $cleanName . '.json')) && $age <= 900) {
+                        if (($age = $this->cache->getAge($this->getRepoType() . '-' . $cleanName . '.json')) && $age <= 900) {
                             $data = $cachedData;
                         } elseif (isset($cachedData['last-modified'])) {
-                            $response = $this->fetchFileIfLastModified($url, $this->getRepoType(). '-' . $cleanName . '.json', $cachedData['last-modified']);
+                            $response = $this->fetchFileIfLastModified($url, $this->getRepoType() . '-' . $cleanName . '.json', $cachedData['last-modified']);
                             $data = true === $response ? $cachedData : $response;
                         }
                     }
 
                     if (!isset($data)) {
-                        $data = $this->fetchFile($url, $this->getRepoType(). '-' . $cleanName . '.json', true);
+                        $data = $this->fetchFile($url, $this->getRepoType() . '-' . $cleanName . '.json', true);
                     }
                     unset($data['last-modified']);
 
@@ -308,11 +309,24 @@ abstract class AbstractAssetRepository implements ConfigurableRepositoryInterfac
     abstract public function getRepoType(): string;
 
     /**
+     * Returns the normalized clean name for the given package name.
+     *
+     * @param string $packageName The package name to clean.
+     *
+     * @return string The cleaned package name.
+     */
+    public function getPackageCleanName(string $packageName): string
+    {
+        return str_replace($this->getRepoType() . '-asset/', '', $packageName);
+    }
+
+    /**
      * Get the repository url.
      *
      * @return string
      */
-    public function getUrl(): string {
+    public function getUrl(): string
+    {
         return $this->url;
     }
 
@@ -321,7 +335,8 @@ abstract class AbstractAssetRepository implements ConfigurableRepositoryInterfac
      *
      * @return string|null
      */
-    public function getLazyLoadUrl(): ?string {
+    public function getLazyLoadUrl(): ?string
+    {
         return $this->lazyLoadUrl;
     }
 
@@ -330,7 +345,8 @@ abstract class AbstractAssetRepository implements ConfigurableRepositoryInterfac
      *
      * @return string|null
      */
-    public function getSearchUrl(): ?string {
+    public function getSearchUrl(): ?string
+    {
         return $this->searchUrl;
     }
 
@@ -358,6 +374,7 @@ abstract class AbstractAssetRepository implements ConfigurableRepositoryInterfac
      * @param string $filename The file url to download
      * @param string $cacheKey The cache key to check
      * @param string $lastModifiedTime The last modified timestamp
+     *
      * @return bool|array
      */
     final protected function fetchFileIfLastModified(string $filename, string $cacheKey, string $lastModifiedTime): bool|array
@@ -416,9 +433,11 @@ abstract class AbstractAssetRepository implements ConfigurableRepositoryInterfac
 
     /**
      * Fetch a file and optinally cache the contents
+     *
      * @param string $filename The file url to fetch
      * @param string|null $cacheKey The cache key to cache the contents
      * @param bool $storeLastModifiedTime Whether or not to store the last modified time
+     *
      * @return mixed
      * @throws \ErrorException|\Seld\JsonLint\ParsingException
      */
